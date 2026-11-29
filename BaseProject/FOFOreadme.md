@@ -1,0 +1,1 @@
+fofo, ya hice el movieminto de los agentes, ahorita se  mueven random pero a casillas validas, tambien ya tenog el plan A para implementar A star. El destino 'D' ya tambien funciona use el mapa 2025 esta modificado para las pruebas. Todavia no esta semaforos. 
