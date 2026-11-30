@@ -16,25 +16,54 @@ class CityModel(Model):
     def __init__(self, N, seed=42):
 
         super().__init__(seed=seed)
+        
+
 
         # Load the map dictionary. The dictionary maps the characters in the map file to the corresponding agent.
         dataDictionary = json.load(open("city_files/mapDictionary.json"))
 
         self.num_agents = N
         self.traffic_lights = []
+        self.destinations_coords = []
 
         # Load the map file. The map file is a text file where each character represents an agent.
         with open("city_files/2025_base.txt") as baseFile:
             lines = baseFile.readlines()
             self.width = len(lines[0].strip())
             self.height = len(lines)
+            
+        matrix_dest = []
+        for r, row in enumerate(lines):
+                matrix_row = []
+                for c, col in enumerate(row.strip()):
+                                
+                    if col in ["v"]:
+                        matrix_row.append(1)
+                    elif col in ["^"]:
+                        matrix_row.append(2)
+                    elif col in [">"]:
+                        matrix_row.append(3)
+                    elif col in ["<"]:
+                        matrix_row.append(4)
+                    elif col in ["D"]:
+                        matrix_row.append(5)
+                    elif col in ["s"]:
+                        matrix_row.append('s')
+                    elif col in ["S"]:
+                        matrix_row.append('S')
+                    elif col in ["#"]:
+                        matrix_row.append('#')
+                                
+                matrix_dest.append(matrix_row)
+        self.matrix_dest = matrix_dest[::-1]
+        # print(matrix_dest) 
 
-            self.grid = OrthogonalMooreGrid(
+        self.grid = OrthogonalMooreGrid(
                 [self.width, self.height], capacity=100, torus=False
             )
 
-            # Goes through each character in the map file and creates the corresponding agent.
-            for r, row in enumerate(lines):
+        # Goes through each character in the map file and creates the corresponding agent.
+        for r, row in enumerate(lines):
                 for c, col in enumerate(row.strip()):
 
                     cell = self.grid[(c, self.height - r - 1)]
@@ -56,16 +85,15 @@ class CityModel(Model):
 
                     elif col == "D":
                         agent = Destination(self, cell)
+                        self.destinations_coords.append(cell.coordinate)
 
 
-        Car(self, self.grid[(0,0)])
-        Car(self, self.grid[(1,0)])
-        Car(self, self.grid[(2,0)])
-        Car(self, self.grid[(3,0)])
-        Car(self, self.grid[(4,0)]),
+        Car(self, self.grid[(0, 0)], (10, 0))
+        print()
 
         self.running = True
-
+            
+            
     def step(self):
         """Advance the model by one step."""
         self.agents.shuffle_do("step")

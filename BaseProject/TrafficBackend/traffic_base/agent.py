@@ -1,10 +1,12 @@
 from mesa.discrete_space import CellAgent, FixedAgent
+from .a_star import a_star
+
 
 class Car(CellAgent):
     """
     Agent that moves randomly.
     """
-    def __init__(self, model, cell):
+    def __init__(self, model, cell, destination):
         """
         Creates a new random agent.
         Args:
@@ -14,12 +16,33 @@ class Car(CellAgent):
         super().__init__(model)
         self.cell = cell
         self.steps_taken = 0
+        
+        self.destination = destination # this line check 
+        self.path = None
+        self.path_index = 0
     
     
     def step(self):
         """
         Determines the new direction it will take, and then moves.
         """
+        x, y = self.cell.coordinate
+        inicio = (y, x) 
+        if self.path is None:
+            
+            caminos = a_star(
+                self.model.matrix_dest,
+                inicio,
+                (self.destination[1], self.destination[0])
+            )
+            if caminos:
+                self.path = self.random.choice(caminos)
+            else:
+                self.path = []
+                print("No existe camino")
+
+        if not self.path:
+            return
             
         x, y = self.cell.coordinate 
         current_road = None
@@ -30,12 +53,12 @@ class Car(CellAgent):
                     current_road = agent
                     break
 
-        if current_road is None:
+        if current_road is None: 
                 return
 
         for next_cell in self.cell.neighborhood:
             if any(isinstance(agent, Destination)
-                for agent in next_cell.agents):
+                for agent in next_cell.agents) and next_cell.coordinate == self.destination and self.path_index == len(self.path) - 1:
                 self.cell = next_cell
                 self.steps_taken += 1
                 self.remove()
@@ -80,13 +103,14 @@ class Car(CellAgent):
                 continue
 
                 
-            if current_road.valid(movement_direction) and next_road.valid(movement_direction):
-                    valid_moves.append([next_cell, movement_direction])
+            if current_road.valid(movement_direction) and next_road.valid(movement_direction) and movement_direction[0] == self.path[self.path_index]:
+                valid_moves.append([next_cell, movement_direction])
                     
-            if valid_moves:
-                next_cell, movement_direction = self.random.choice(valid_moves) 
-                self.cell = next_cell
-                self.steps_taken += 1
+        if valid_moves:
+            next_cell, movement_direction = self.random.choice(valid_moves) 
+            self.cell = next_cell
+            self.steps_taken += 1
+            self.path_index += 1
      
 
 class Traffic_Light(FixedAgent):
