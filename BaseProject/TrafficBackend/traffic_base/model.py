@@ -3,6 +3,32 @@ from mesa.discrete_space import OrthogonalMooreGrid
 from .agent import *
 import json
 
+def direccion_semaforo(lines, r, c):
+    """
+    Regresa la dirección ('>', '<', '^', 'v') de la calle sobre la que
+    está el semáforo en lines[r][c]. Regresa None si no la encuentra.
+    """
+    def char_en(fila, col):
+        # Carácter en (fila, col), o None si está fuera del mapa
+        if 0 <= fila < len(lines):
+            linea = lines[fila].rstrip()
+            if 0 <= col < len(linea):
+                return linea[col]
+        return None
+
+    # 1) Vecinos horizontales: solo cuentan flechas horizontales
+    for col in (c - 1, c + 1):
+        ch = char_en(r, col)
+        if ch in ("<", ">"):
+            return ch
+
+    # 2) Vecinos verticales: solo cuentan flechas verticales
+    for fila in (r - 1, r + 1):
+        ch = char_en(fila, c)
+        if ch in ("^", "v"):
+            return ch
+
+    return None
 
 class CityModel(Model):
     """
@@ -13,7 +39,7 @@ class CityModel(Model):
         seed: Random seed for the model
     """
 
-    def __init__(self, N, seed=42):
+    def __init__(self, N, seed=None):
 
         super().__init__(seed=seed)
         
@@ -35,6 +61,7 @@ class CityModel(Model):
         matrix_dest = []
         for r, row in enumerate(lines):
                 matrix_row = []
+                flecha_a_num = {"v": 1, "^": 2, ">": 3, "<": 4}
                 for c, col in enumerate(row.strip()):
                                 
                     if col in ["v"]:
@@ -47,10 +74,9 @@ class CityModel(Model):
                         matrix_row.append(4)
                     elif col in ["D"]:
                         matrix_row.append(5)
-                    elif col in ["s"]:
-                        matrix_row.append('s')
-                    elif col in ["S"]:
-                        matrix_row.append('S')
+                    elif col in ["s"] or col in ["S"]:
+                        flecha = direccion_semaforo(lines, r, c)
+                        matrix_row.append(flecha_a_num[flecha])
                     elif col in ["#"]:
                         matrix_row.append('#')
                                 
@@ -72,6 +98,8 @@ class CityModel(Model):
                         agent = Road(self, cell, dataDictionary[col])
 
                     elif col in ["S", "s"]:
+                        direccion_calle = direccion_semaforo(lines, r, c)
+                        calle = Road(self, cell, dataDictionary[direccion_calle])
                         agent = Traffic_Light(
                             self,
                             cell,
@@ -87,9 +115,9 @@ class CityModel(Model):
                         agent = Destination(self, cell)
                         self.destinations_coords.append(cell.coordinate)
 
-
-        Car(self, self.grid[(0, 0)], (10, 0))
-        print()
+        destino = self.random.choice(self.destinations_coords)
+        Car(self, self.grid[(0, 0)], destino)
+        print(destino)
 
         self.running = True
             
@@ -97,3 +125,4 @@ class CityModel(Model):
     def step(self):
         """Advance the model by one step."""
         self.agents.shuffle_do("step")
+
