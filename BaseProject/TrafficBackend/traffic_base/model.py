@@ -1,3 +1,5 @@
+import random
+
 from mesa import Model
 from mesa.discrete_space import OrthogonalMooreGrid
 from .agent import *
@@ -115,14 +117,31 @@ class CityModel(Model):
                         agent = Destination(self, cell)
                         self.destinations_coords.append(cell.coordinate)
 
-        destino = self.random.choice(self.destinations_coords)
-        Car(self, self.grid[(0, 0)], destino)
-        print(destino)
-
+        # destino = self.random.choice(self.destinations_coords)
+        # Car(self, self.grid[(0, 0)], destino)
+        # print(destino)
+        
+        self.spawn_positions = [
+            [0, 0],
+            [0, self.height - 1],
+            [self.width - 1, 0],
+            [self.width - 1, self.height - 1],
+        ]
+        
         self.running = True
-            
-            
+        
+    def spawn_cars(self):
+        for _ in range(4):
+            x, y = self.random.choice(self.spawn_positions)
+            destino = self.random.choice(self.destinations_coords)
+            Car(self, self.grid[(x, y)], destino)
+        
+      
+        
     def step(self):
-        """Advance the model by one step."""
-        self.agents.shuffle_do("step")
+        self.agents.shuffle_do("step") 
+        
+        if random.random() < 0.5: # cada step hace spawn cars y mi compu no aguanto 50/50, ns pq no aparecen es el getAgents de ahuevo 
+            self.spawn_cars()        
+            
 
