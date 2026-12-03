@@ -30,7 +30,7 @@ import { agents, obstacles, destinations, initAgentsModel,
          update, getAgents, getObstacles,
          getDestinations,
          roads, getRoads,
-         trafficLights, getTrafficLights } from '../libs/api_connection.js';  // getRoad getTrafficlights 
+         trafficLights, getTrafficLights, stats } from '../libs/api_connection.js';  // getRoad getTrafficlights 
 
 import vsColorGLSL from '../assets/shaders/vs_phong_texture.glsl?raw'; 
 import fsColorGLSL from '../assets/shaders/fs_phong_texture.glsl?raw';
@@ -547,6 +547,12 @@ class APIConnectionScene extends Scene {
         const animFolder = gui.addFolder('Animation:')
 
         animFolder.add( this.settings, 'updateDelay', 0, 2000)
+
+        const statsFolder = gui.addFolder('Estadísticas');
+        statsFolder.add(stats, 'onMap').name('Autos en el mapa').disable().listen();
+        statsFolder.add(stats, 'step').name('Step actual').disable().listen();
+        statsFolder.add(stats, 'spawned').name('Autos spawneados ').disable().listen();
+        statsFolder.add(stats, 'arrived').name('Autos que llegaron a su destino ').disable().listen();
     }
 }
 

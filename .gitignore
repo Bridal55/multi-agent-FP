@@ -16,3 +16,7 @@ venv/
 # Archivos del sistema operativo
 .DS_Store
 Thumbs.db
+
+*.png
+*.gif
+*.csv

@@ -231,6 +231,9 @@ def updateModel():
                 {
                     "message": f"Model updated to step {currentStep}.",
                     "currentStep": currentStep,
+                    "carsOnMap": len(cityModel.agents_by_type.get(Car, [])),
+                    "carsSpawned": cityModel.cars_spawned,
+                    "carsArrived": cityModel.cars_arrived
                 }
             )
         except Exception as e:

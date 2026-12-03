@@ -129,6 +129,8 @@ class CityModel(Model):
         ]
         
         self.running = True
+        self.cars_spawned = 0
+        self.cars_arrived = 0
         
     def spawn_cars(self):
         for x, y in self.spawn_positions:

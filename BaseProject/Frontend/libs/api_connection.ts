@@ -20,6 +20,7 @@ export const agents: Object3DProgram[] = [];
 export const obstacles: Object3DProgram[] = [];
 export const destinations: Object3DProgram[] = [];
 export const roads: Object3DProgram[][] = [];
+export const stats = { step: 0, onMap: 0, spawned: 0, arrived: 0 };
 
 export interface TrafficLightObj { obj: Object3DProgram; state: 'green' | 'red'; }
 export const trafficLights: TrafficLightObj[] = [];
@@ -305,6 +306,11 @@ export async function update(
         // Check if the response was successful
         if (response.ok) {
             // Retrieve the updated agent positions
+            const data = await response.json();
+            stats.step = data.currentStep;
+            stats.onMap = data.carsOnMap;
+            stats.arrived = data.carsArrived;
+            stats.spawned = data.carsSpawned;
             await getAgents(scene, name);
             await getTrafficLights(scene, 'tl_green');
             // Log a message indicating that the agents have been updated
