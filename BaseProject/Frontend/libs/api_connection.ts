@@ -19,6 +19,7 @@ const agent_server_uri = "http://localhost:8585/";
 export const agents: Object3DProgram[] = [];
 export const obstacles: Object3DProgram[] = [];
 export const destinations: Object3DProgram[] = [];
+export const roads: Object3DProgram[][] = [];
 
 // Define the data object to send to the server
 const initData = {
@@ -186,6 +187,36 @@ export async function getObstacles(
             }
             // Log the obstacles array
             //console.log("Obstacles:", obstacles);
+        }
+
+    } catch (error) {
+        // Log any errors that occur during the request
+        console.log(error);
+    }
+}
+
+export async function getRoads(
+    scene: Scene,
+    name: string,
+) {
+    try {
+        // Send a GET request to the agent server to retrieve the road positions
+        let response = await fetch(agent_server_uri + "getRoads");
+
+        // Check if the response was successful
+        if (response.ok) {
+            // Parse the response as JSON
+            let result = await response.json();
+
+            // Create new roads and add them to the roads array
+            for (const road of result.positions) {
+                const newRoad = scene.duplicateObject(name + road.id, name, randomColor());
+                newRoad.id = road.id;
+                newRoad.setPosition(road.x, road.y, road.z);
+                roads.push([newRoad, road.direction]); // Store the road and its direction as a pair
+            }
+            // Log the roads array
+            //console.log("Roads:", roads);
         }
 
     } catch (error) {

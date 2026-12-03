@@ -69,6 +69,9 @@ export class ObjLoader {
         // If a face contains texutures or normals, split them into an array
         // The result of the following line should look like:
         // [['2164', '65, '2164'], ['2172', '76', '2172'], ['1725', '77', '1725']]
+
+
+
         let faceVerts: string[][] = parts.slice(1).map(face => face.split('/'));
 
         faceVerts.forEach(vert => {
@@ -84,6 +87,8 @@ export class ObjLoader {
                 if (vert.length > 1 && vert[1] != "") {
                     const tIndex = Number(vert[1]);
                     arrays.a_texCoord.data.push(...objData.textures[tIndex]);
+                } else {
+                    arrays.a_texCoord.data.push(0, 0);
                 }
                 // Third element is the normal index
                 if (vert.length > 2 && vert[2] != "") {

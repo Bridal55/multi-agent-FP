@@ -28,15 +28,30 @@ import { cubeFaceColors } from '../libs/shapes.ts';
 // Functions and arrays for the communication with the API
 import { agents, obstacles, destinations, initAgentsModel,
          update, getAgents, getObstacles,
-         getDestinations,  } from '../libs/api_connection.js';
+         getDestinations,
+         roads, getRoads } from '../libs/api_connection.js';  // getRoad getTrafficlights 
 
-//obj
+import vsColorGLSL from '../assets/shaders/vs_phong_texture.glsl?raw'; 
+import fsColorGLSL from '../assets/shaders/fs_phong_texture.glsl?raw';
 
+
+//obj's
+
+//destination house 
+import destinationString from './../assets/obj/house.obj?raw';
+import destinationMTL from './../assets/obj/house.mtl?raw';
+
+//building 1
 import buildingString from './../assets/obj/b1.obj?raw';
 import buildingMTL from './../assets/obj/b1.mtl?raw';
 
+//car 
 import carString from './../assets/obj/car.obj?raw';
 import carMTL from './../assets/obj/car.mtl?raw';
+
+//road 
+import roadString from './../assets/obj/road.obj?raw';
+import roadMTL from './../assets/obj/road.mtl?raw';
 
 function fitToCell(arrays: ObjArrays, size = 1.0, margin = 0.9): number {
     const p = arrays.a_position.data;
@@ -66,8 +81,7 @@ function fitToCell(arrays: ObjArrays, size = 1.0, margin = 0.9): number {
 
 
 // Define the shader code, using GLSL 3.00
-import vsColorGLSL from '../assets/shaders/vs_phong_texture.glsl?raw'; // change to phong 
-import fsColorGLSL from '../assets/shaders/fs_phong_texture.glsl?raw';
+
 
 
 class APIConnectionScene extends Scene {
@@ -84,7 +98,9 @@ class APIConnectionScene extends Scene {
     };
     objStrings = {
         'building':buildingString,
-         'car': carString
+         'car': carString,
+         'road': roadString,
+        'destination': destinationString,
     };
 
     // Duration of the animation in milliseconds
@@ -110,6 +126,7 @@ class APIConnectionScene extends Scene {
         this.camera.panOffset = [0, 8, 0];
         // Make the camera respond to keyboard events
         this.camera.setupControls();
+        
         this.addLight('sun', new Light3D(
             0,
             [18, 40, 18],
@@ -119,28 +136,43 @@ class APIConnectionScene extends Scene {
         ));
         let buildingLoader = new ObjLoader();
         let carLoader = new ObjLoader();
+        let roadLoader = new ObjLoader();
+        let destinationLoader = new ObjLoader();
+
         buildingLoader.loadMtl(buildingMTL);
         carLoader.loadMtl(carMTL);
+        roadLoader.loadMtl(roadMTL);
+        destinationLoader.loadMtl(destinationMTL);
         
         let buildingArrays = buildingLoader.loadObj(this.objStrings['building']);
-        fitToCell(buildingArrays, 15, 0.9);
+        fitToCell(buildingArrays, 1.3, 0.8);
         this.addObject('building','color',buildingArrays,randomColor())
 
         let carArrays = carLoader.loadObj(this.objStrings['car']);
-        fitToCell(carArrays, 10, 0.9);
+        fitToCell(carArrays, 1, 0.9);
         this.addObject('car','color',carArrays,randomColor())
+
+        let roadArrays = roadLoader.loadObj(this.objStrings['road']);
+        fitToCell(roadArrays, 1.2, 0.9);
+        this.addObject('road','color',roadArrays,randomColor())
+
+        let destinationArrays = destinationLoader.loadObj(this.objStrings['destination']);
+        fitToCell(destinationArrays, 0.5, 0.9);
+        this.addObject('destination','color',destinationArrays,randomColor())
 
         
         const white = twgl.createTexture(gl, { src: [255, 255, 255, 255], min: gl.NEAREST, mag: gl.NEAREST });
         this.textures['building'] = white;
         this.textures['car'] = white;
+        this.textures['road'] = white;
+        this.textures['destination'] = white;
 
         this.object = this.addObject('cube', 'color', cubeFaceColors(0.5), randomColor());
     }
 
-    prepareObject(object: Object3DProgram, viewProjectionMatrix: Mat4, name: string): void {
+    prepareObject(object: Object3DProgram, viewProjectionMatrix: Mat4, name: string, direction?: string): void {
         // Get the WebGL context and program info
-
+        
         // Prepare the vector for translation and scale
         const v3_tra: Vec3 = object.posArray;
         const v3_sca: Vec3 = object.scaArray;
@@ -148,7 +180,14 @@ class APIConnectionScene extends Scene {
         // Create the individual transform matrices
         const scaMat: Mat4 = M4.scale(v3_sca);
         const rotXMat: Mat4 = M4.rotationX(object.transforms.rr.x);
-        const rotYMat: Mat4 = M4.rotationY(object.transforms.rr.y);
+        let rotYMat: Mat4 = M4.rotationY(object.transforms.rr.y);
+        if (direction && direction == 'Up' || direction == 'Down') {
+            let angleDegrees: number = 90;
+            let angleRad: number = angleDegrees * Math.PI / 180;
+            rotYMat = M4.rotationY(object.transforms.rr.y + angleRad);
+        }
+        
+        
         const rotZMat: Mat4 = M4.rotationZ(object.transforms.rr.z);
         const traMat: Mat4 = M4.translation(v3_tra);
 
@@ -167,7 +206,7 @@ class APIConnectionScene extends Scene {
         // The matrix to be used for normal transformations
         const normalMat = M4.transpose(M4.inverse(transforms));
 
-        let textured = false;
+        const textured = name =='building';
         let uniforms = {
             u_world: transforms,
             u_worldViewProjection: wvpMat,
@@ -200,7 +239,7 @@ class APIConnectionScene extends Scene {
         // Scene uniforms
         const globalUniforms = {
             u_viewWorldPosition: this.camera.posArray,
-            u_lightPosition: sun.posArray,
+            u_lightWorldPosition: sun.posArray,
             u_ambientLight: sun.ambient,
             u_diffuseLight: sun.diffuse,
             u_specularLight: sun.specular,
@@ -218,6 +257,7 @@ class APIConnectionScene extends Scene {
         this.renderObstacles(viewProjectionMatrix, deltaTime);
         this.renderAgents(viewProjectionMatrix, deltaTime);
         this.renderDestinations(viewProjectionMatrix, deltaTime);
+        this.renderRoads(viewProjectionMatrix, deltaTime);
 
         // Update the scene after the elapsed duration
         if (this.elapsed >= this.settings.updateDelay) {
@@ -255,7 +295,16 @@ class APIConnectionScene extends Scene {
         deltaTime: number
     ): void {
         for (const object of destinations) {
-                this.prepareObject(object, viewProjectionMatrix, 'cube');
+                this.prepareObject(object, viewProjectionMatrix, 'destination');
+        }
+    }
+
+    renderRoads(
+        viewProjectionMatrix: Mat4,
+        deltaTime: number
+    ): void {
+        for (const object of roads) {
+                this.prepareObject(object[0], viewProjectionMatrix, 'road', object[1]);
         }
     }
 
@@ -291,7 +340,8 @@ async function main(): Promise<number> {
     // Get the agents and obstacles
     await getAgents(scene, 'car');
     await getObstacles(scene, 'building');
-    await getDestinations(scene, 'cube');
+    await getDestinations(scene, 'destination');
+    await getRoads(scene, 'road');
 
     scene.setupUI();
     scene.draw(0);

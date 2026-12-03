@@ -35,17 +35,12 @@ export class V3 {
     static normalize(v: Vec3, dest?: Vec3): Vec3 {
         dest = dest || new Float32Array(3);
         
-        if (this.length(v)>0){
-            dest[X] = v[X]/this.length(v);
-            dest [Y] = v[Y]/this.length(v)
-            dest [Z] = v[Z]/this.length(v)
-        }
-        else {
-            dest [X] = 0 
-            dest [Y] = 0
-            dest [Z] = 0
-
-        }
+        // lookAt normalizes in place, so measure the original vector once.
+        const length = this.length(v);
+        const inverseLength = length > 0 ? 1 / length : 0;
+        dest[X] = v[X] * inverseLength;
+        dest[Y] = v[Y] * inverseLength;
+        dest[Z] = v[Z] * inverseLength;
         return dest
         
     }
