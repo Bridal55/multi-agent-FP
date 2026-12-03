@@ -35,6 +35,10 @@ import { agents, obstacles, destinations, initAgentsModel,
 import vsColorGLSL from '../assets/shaders/vs_phong_texture.glsl?raw'; 
 import fsColorGLSL from '../assets/shaders/fs_phong_texture.glsl?raw';
 
+// Skybox shaders
+import vsSkyGLSL from '../assets/shaders/vs_sky.glsl?raw';
+import fsSkyGLSL from '../assets/shaders/fs_sky.glsl?raw';
+
 
 //obj's
 
@@ -72,6 +76,10 @@ import trafficLightStringGreen from './../assets/obj/tl_green.obj?raw';
 import trafficLightStringRed from './../assets/obj/tl_red.obj?raw';
 import trafficLightMTL from './../assets/obj/tl.mtl?raw';
 import trafficLightTexUrl from './../assets/obj/citybits_texture.png';
+
+//skybox (assets del repo TC2008B)
+import skyboxString from './../assets/obj/skybox.obj?raw';
+import skyboxTexUrl from './../assets/obj/Cubemap_Sky_08-512x512.png';
 
 // type tl_state = 'green' | 'red'
 
@@ -152,6 +160,7 @@ class APIConnectionScene extends Scene {
     constructor(gl: WebGL2RenderingContext) {
         super(gl, {
             color: {vs: vsColorGLSL, fs: fsColorGLSL},
+            sky:   {vs: vsSkyGLSL,   fs: fsSkyGLSL},
         });
 
         // Configure the camera for this scene
@@ -180,6 +189,7 @@ class APIConnectionScene extends Scene {
         let destinationLoader = new ObjLoader();
         let trafficLightLoaderGreen = new ObjLoader();
         let trafficLightLoaderRed = new ObjLoader();
+        let skyBoxLoader = new ObjLoader();
 
         // buildingLoader.loadMtl(buildingMTL);
         carLoader.loadMtl(carMTL);
@@ -222,6 +232,10 @@ class APIConnectionScene extends Scene {
         scaleMesh(trafficLightArraysRed, 1.0);
         this.addObject('tl_red','color',trafficLightArraysRed,randomColor())
 
+        let skyboxArray = skyBoxLoader.loadObj(skyboxString);
+        scaleMesh(skyboxArray, 10);
+        this.addObject('skybox', 'sky', skyboxArray, randomColor());
+
         const white = twgl.createTexture(gl, { src: [255, 255, 255, 255], min: gl.NEAREST, mag: gl.NEAREST });
         // this.textures['building'] = white;
         this.textures['car'] = white;
@@ -238,6 +252,15 @@ class APIConnectionScene extends Scene {
         });
         this.textures['tl_green'] = trafficLightTexture;
         this.textures['tl_red'] = trafficLightTexture;
+
+        const skyboxTexture = twgl.createTexture(gl, {
+            src: skyboxTexUrl,
+            flipY: 1,
+            min: gl.LINEAR,
+            mag: gl.LINEAR,
+            wrap: gl.CLAMP_TO_EDGE,
+        });
+        this.textures['skybox'] = skyboxTexture;
 
         this.object = this.addObject('cube', 'color', cubeFaceColors(0.5), randomColor());
     }
@@ -326,6 +349,7 @@ class APIConnectionScene extends Scene {
         this.camera.checkKeys();
         const viewProjectionMatrix = this.camera.setupViewProjection(gl);
 
+        this.renderSkybox(viewProjectionMatrix);
         this.renderObstacles(viewProjectionMatrix, deltaTime);
         this.renderAgents(viewProjectionMatrix, deltaTime);
         this.renderDestinations(viewProjectionMatrix, deltaTime);
@@ -405,6 +429,18 @@ class APIConnectionScene extends Scene {
         for (const object of trafficLights) {
                 this.prepareObject(object.obj, viewProjectionMatrix, 'tl_' + object.state);
         }
+    }
+
+    renderSkybox(
+        viewProjectionMatrix: Mat4
+    ): void {
+        const { gl } = this;
+        const sky = this.getObject('skybox');
+        const [cx, cy, cz] = this.camera.posArray;
+        sky.setPosition(cx, cy, cz);
+        gl.depthMask(false);
+        this.prepareObject(sky, viewProjectionMatrix, 'skybox');
+        gl.depthMask(true);
     }
 
     // Setup UI controls to transform the object
