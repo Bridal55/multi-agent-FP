@@ -33,10 +33,11 @@ class Car(CellAgent):
             caminos = a_star(
                 self.model.matrix_dest,
                 inicio,
-                (self.destination[1], self.destination[0])
+                (self.destination[1], self.destination[0]),
+                rng=self.random
             )
             if caminos:
-                self.path = self.random.choice(caminos)
+                self.path = caminos[0]
             else:
                 self.path = []
                 print("No existe camino")
@@ -63,6 +64,30 @@ class Car(CellAgent):
                 self.steps_taken += 1
                 self.remove()
                 return 
+            
+        # deadlock, pasaba pq dos mismos coches querian la misma cell y se quedaban en tregua 
+        offsets = {"U": (0, 1), "D": (0, -1), "L": (-1, 0), "R": (1, 0)}
+        dx, dy = offsets[self.path[self.path_index]]
+        target = self.model.grid[(x + dx, y + dy)]
+        blocker = next((a for a in target.agents if isinstance(a, Car)), None)
+        if blocker and blocker.path:
+            other_move = blocker.path[blocker.path_index]
+            if offsets[other_move] == (-dx, -dy):
+                detour_map = self.model.matrix_dest.copy()
+                for nx, ny in offsets.values():
+                    col, row = x + nx, y + ny
+                    if 0 <= row < len(detour_map) and 0 <= col < len(detour_map[row]):
+                        neighbor = self.model.grid[(col, row)]
+                        if any(isinstance(a, Car) for a in neighbor.agents):
+                            detour_map[row] = detour_map[row].copy()
+                            detour_map[row][col] = "#"
+                routes = a_star(detour_map, inicio,
+                                (self.destination[1], self.destination[0]), rng=self.random)
+                if routes:
+                    self.path = routes[0]
+                    self.path_index = 0
+                    return        
+            
             
         for next_cell in self.cell.neighborhood:
             if any(isinstance(agent, Car) 

@@ -81,8 +81,6 @@ import trafficLightTexUrl from './../assets/obj/citybits_texture.png';
 import skyboxString from './../assets/obj/skybox.obj?raw';
 import skyboxTexUrl from './../assets/obj/Cubemap_Sky_08-512x512.png';
 
-// type tl_state = 'green' | 'red'
-
 
 
 function fitToCell(arrays: ObjArrays, size = 1.0, margin = 0.9): number {
@@ -110,7 +108,7 @@ function fitToCell(arrays: ObjArrays, size = 1.0, margin = 0.9): number {
     return (max[1] - min[1]) * s;
 }
 
-function scaleMesh(arrays: ObjArrays, s: number): void { // light traffic para q funcjone 
+function scaleMesh(arrays: ObjArrays, s: number): void { // light traffic position 
     const p = arrays.a_position.data;
     for (let i = 0; i < p.length; i++) {
         p[i] *= s;
@@ -156,12 +154,24 @@ class APIConnectionScene extends Scene {
     sun: Light3D[] = [];
     object: Object3DProgram;
     elapsed: number = 0;
+    private updating = false;
+    private travel = 0;
+    private readonly carYawOffset = 0;
+
+    private readonly carMotion = new Map<Object3DProgram, {
+        from: [number, number];
+        to: [number, number];
+        last: [number, number];
+    }>();
+
+
     textures : Record<string , WebGLTexture> = {}
     constructor(gl: WebGL2RenderingContext) {
         super(gl, {
             color: {vs: vsColorGLSL, fs: fsColorGLSL},
             sky:   {vs: vsSkyGLSL,   fs: fsSkyGLSL},
         });
+   
 
         // Configure the camera for this scene
         this.camera = new Camera3D(
@@ -198,7 +208,7 @@ class APIConnectionScene extends Scene {
         trafficLightLoaderGreen.loadMtl(trafficLightMTL);
         trafficLightLoaderRed.loadMtl(trafficLightMTL);
 
-        for (const model of this.buildingModels) { // buidligns shit 
+        for (const model of this.buildingModels) { // buidlings random choice loader 
             const loader = new ObjLoader();
             loader.loadMtl(model.mtl);
             const arrays = loader.loadObj(model.obj);
@@ -356,11 +366,12 @@ class APIConnectionScene extends Scene {
         this.renderRoads(viewProjectionMatrix, deltaTime);
         this.renderTrafficLights(viewProjectionMatrix, deltaTime);
         // Update the scene after the elapsed duration
-        if (this.elapsed >= this.settings.updateDelay) {
-            this.elapsed = 0;
-            await update(this, 'car');
-        } else {
-            this.elapsed += deltaTime;
+        this.elapsed += deltaTime;
+        this.travel += deltaTime;
+
+        if (this.elapsed >= this.settings.updateDelay && !this.updating) {
+            this.updating = true;
+            void this.updateCarPositions();
         }
 
         return 0;
@@ -394,14 +405,100 @@ class APIConnectionScene extends Scene {
 
     }
 
-    renderAgents(
-        viewProjectionMatrix: Mat4,
-        deltaTime: number
-    ): void {
-        for (const object of agents) {
-                this.prepareObject(object, viewProjectionMatrix, 'car');
+
+    private async updateCarPositions(): Promise<void> {
+    try {
+        await update(this, 'car');
+
+        // Remove animation data for deleted cars.
+        const activeCars = new Set(agents);
+
+        for (const car of this.carMotion.keys()) {
+            if (!activeCars.has(car)) {
+                this.carMotion.delete(car);
+            }
         }
 
+        // Update the movement of each car.
+        for (const car of agents) {
+            const [x, , z] = car.posArray;
+
+            const target: [number, number] = [x, z];
+            const start = this.carMotion.get(car)?.last ?? target;
+
+            this.carMotion.set(car, {
+                from: start,
+                to: target,
+                last: start,
+            });
+        }
+
+        this.travel = 0;
+
+    } catch (error) {
+        console.error('Error updating cars:', error);
+    } finally {
+        this.elapsed = 0;
+        this.updating = false;
+    }
+    }
+
+    renderAgents(
+    viewProjectionMatrix: Mat4,
+    deltaTime: number
+    ): void {
+    const duration = Math.max(this.settings.updateDelay , 1);
+    const t = Math.min(this.travel / duration, 1);
+
+    for (const car of agents) {
+
+        const [realX, realY, realZ] = car.posArray;
+
+        let motion = this.carMotion.get(car);
+
+        if (motion === undefined) {
+            const position: [number, number] = [realX, realZ];
+
+            motion = {
+                from: position,
+                to: position,
+                last: position
+            };
+
+            this.carMotion.set(car, motion);
+        }
+
+        const dx = motion.to[0] - motion.from[0];
+        const dz = motion.to[1] - motion.from[1];
+
+        // Smooth rotation
+        if (dx !== 0 || dz !== 0) {
+            const targetYaw = Math.atan2(dx, dz) + this.carYawOffset;
+
+            let difference = targetYaw - car.transforms.rr.y;
+
+            difference = Math.atan2(
+                Math.sin(difference),
+                Math.cos(difference)
+            );
+
+            car.transforms.rr.y += difference * Math.min(1, deltaTime / 150);
+        }
+
+        // Smooth movement
+        const x = motion.from[0] + dx * t;
+        const z = motion.from[1] + dz * t;
+
+        motion.last = [x, z];
+
+        car.setPosition(x, realY, z);
+
+        try {
+            this.prepareObject(car, viewProjectionMatrix, 'car');
+        } finally {
+            car.setPosition(realX, realY, realZ);
+        }
+    }
     }
 
     renderDestinations(
