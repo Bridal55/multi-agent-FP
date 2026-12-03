@@ -38,7 +38,7 @@ def new_model(seed):
         os.chdir(cwd)
 
 
-# ---------------------------------------------------------------- simulación
+# simulación
 
 def Sim(Options):
     model = new_model(Options.Seed)
@@ -62,7 +62,7 @@ def Sim(Options):
     print(f"CSV guardado en: {in_base(Options.CSV)}  ({len(DF)} registros)")
 
 
-# ---------------------------------------------------------------- gráficas
+# gráficas
 
 def city_layout(model):
     """
@@ -162,16 +162,75 @@ def All(Options):
     Sim(Options)
     Plot(Options)
 
+def Matrices(Options):
+    DF = pandas.read_csv(in_base(Options.CSV)).sort_values(["Car", "Step"])
+    if DF.empty:
+        print("El CSV no tiene registros; corre primero el comando Sim.")
+        return
 
-# ---------------------------------------------------------------- CLI
+    model = new_model(None)  # solo para leer el mapa, no se simula
+    shape = (model.height, model.width)
+    n = shape[0]*shape[1]
+    print(shape)
+    print(n)
+
+    nodo = DF["Node"].to_numpy()
+    coche = DF["Car"].to_numpy()
+
+    # Con esto encontramos las transiciones comparando el arreglo desde y el arreglo hasta
+    same = coche[1:] == coche[:-1] #arreglo desde el segundo al penultimo comparar coche de renglon con coche de renglon siguiente. sirve para asegurar que los dos renglones sean del mismo coche
+    desde = nodo[:-1][same]
+    hasta = nodo[1:][same]
+    print(len(desde))
+    print((desde == hasta).sum())
+
+    T = numpy.zeros((n, n)) # matriz que cuentas las transiciones
+    numpy.add.at(T, (desde, hasta), 1) # donde= donde estaba el coche, hasta= dondes está el coche un step después
+    print(T.sum(), len(desde))   # deben ser iguales que desde
+
+    S = (T>0).astype(int) #matriz de true o false pero en 1 o 0 donde true es que hubo una transicion
+    rows = T.sum(axis=1, keepdims=True)
+    P = numpy.divide(T, rows, out=numpy.zeros_like(T), where=rows>0)
+    print(S.sum())
+    print(numpy.unique(P.sum(axis=1).round(6)))
+
+    # Esto sirve para que al hacer la matriz no se vea todo blanco
+    keep = (T.sum(axis=1) > 0) | (T.sum(axis=0) > 0) # Recortar para que solo aparezcan los estados que son origen o destino
+    S_small = S[keep][:, keep] # recortar S
+    P_small = P[keep][:, keep] # recortar P
+
+    #Graficar S
+    fig, ax = pyplot.subplots(figsize=(7, 7))
+    ax.matshow(S_small, cmap="binary", interpolation="nearest")
+    ax.set_title("State matrix S")
+    ax.set_xlabel("estado destino (j)")
+    ax.set_ylabel("estado origen (i)")
+    fig.tight_layout()
+    fig.savefig(in_base(f"{Options.Prefix}_S.png"), dpi=150)
+    pyplot.close(fig)
+
+    #Graficar P
+    fig, ax = pyplot.subplots(figsize=(7, 7))
+    masked = numpy.ma.masked_where(P_small == 0, P_small)
+    im = ax.matshow(masked, cmap="viridis", vmin=0, vmax=1, interpolation="nearest")
+    fig.colorbar(im, ax=ax, fraction=0.046, pad=0.04, label="P(i → j)")
+    ax.set_title("Transition matrix P")
+    ax.set_xlabel("estado destino (j)")
+    ax.set_ylabel("estado origen (i)")
+    fig.tight_layout()
+    fig.savefig(in_base(f"{Options.Prefix}_P.png"), dpi=150)
+    pyplot.close(fig)
+    pass
+
+
+# CLI
 
 def main():
     parser = argparse.ArgumentParser("heatmap", description="Heatmap de tráfico")
     subparsers = parser.add_subparsers(dest="cmd", required=True)
 
     def common(sp):
-        sp.add_argument("--CSV", default="heatmap_positions.csv", type=str,
-                        help="CSV con las posiciones (Step, Car, Node)")
+        sp.add_argument("--CSV", default="heatmap_positions.csv", type=str, help="CSV con las posiciones (Step, Car, Node)")
 
     def sim_args(sp):
         sp.add_argument("--Steps", default=300, type=int, help="Steps a simular")
@@ -179,8 +238,7 @@ def main():
 
     def plot_args(sp):
         sp.add_argument("--PNG", default="heatmap.png", type=str, help="Imagen final")
-        sp.add_argument("--GIF", default="heatmap.gif", type=str,
-                        help="GIF del acumulado (vacío para no generarlo)")
+        sp.add_argument("--GIF", default="heatmap.gif", type=str, help="GIF del acumulado (vacío para no generarlo)")
         sp.add_argument("--Every", default=5, type=int, help="Steps entre frames del GIF")
         sp.add_argument("--FPS", default=10, type=int, help="Frames por segundo del GIF")
 
@@ -195,6 +253,12 @@ def main():
     sp = subparsers.add_parser("All", description="Sim + Plot")
     common(sp); sim_args(sp); plot_args(sp)
     sp.set_defaults(func=All)
+
+    sp = subparsers.add_parser("Matrices", description="Genera State y Transition matrix")
+    common(sp); 
+    sp.add_argument("--Prefix", default="matrix", type=str, help="Prefijo de los archivos de salida")
+    sp.set_defaults(func=Matrices)
+
 
     Options = parser.parse_args()
     print(str(Options) + "\n")
