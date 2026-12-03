@@ -68,7 +68,15 @@ class Car(CellAgent):
             if any(isinstance(agent, Car) 
                 for agent in next_cell.agents):
                 continue
-            
+
+            next_trafficlight = None
+            for agent in next_cell.agents:
+                 if isinstance(agent, Traffic_Light):
+                    next_trafficlight = agent
+                    break
+
+            if next_trafficlight is not None and not next_trafficlight.state:
+                continue
                 
             next_x, next_y = next_cell.coordinate
 

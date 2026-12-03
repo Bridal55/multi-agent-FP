@@ -1,0 +1,18 @@
+# Dependencias de Node (se reinstalan con `npm install`)
+node_modules/
+
+# Build de Vite
+dist/
+
+# Python: bytecode y entornos virtuales
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Variables de entorno locales
+.env
+
+# Archivos del sistema operativo
+.DS_Store
+Thumbs.db
