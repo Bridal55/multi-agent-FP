@@ -156,6 +156,39 @@ def getObstacles():
         except Exception as e:
             print(e)
             return jsonify({"message": "Error with obstacle positions"}), 500
+        
+@app.route("/getRoads", methods=["GET"])
+@cross_origin()
+def getRoads():
+    global cityModel
+
+    if request.method == "GET":
+        try:
+            # Get the positions of the roads and return them to WebGL in JSON format
+            roadCells = cityModel.grid.all_cells.select(
+                lambda cell: any(isinstance(obj, Road) for obj in cell.agents)
+            )
+            # print(f"CELLS: {agentCells}")
+
+            agents = [
+                (cell.coordinate, agent)
+                for cell in roadCells
+                for agent in cell.agents
+                if isinstance(agent, Road)
+            ]
+            # print(f"AGENTS: {agents}")
+
+            roadPositions = [
+                {"id": str(a.unique_id), "x": coordinate[0], "y": 1, "z": coordinate[1], "direction": a.direction}
+                for (coordinate, a) in agents
+            ]
+            # print(f"ROAD POSITIONS: {roadPositions}")
+
+            return jsonify({"positions": roadPositions})
+        except Exception as e:
+            print(e)
+            return jsonify({"message": "Error with road positions"}), 500
+        
 
 
 # This route will be used to update the model
