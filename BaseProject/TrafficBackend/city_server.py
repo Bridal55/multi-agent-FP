@@ -189,6 +189,32 @@ def getRoads():
             print(e)
             return jsonify({"message": "Error with road positions"}), 500
         
+        
+@app.route ("/getTrafficLights", methods=["GET"])
+@cross_origin()
+def getTrafficLights():
+    global cityModel
+    
+    if request.method == "GET":
+            # Get the positions of the traffic lights and return them to WebGL in JSON format
+            try:
+                lights = []
+                for a in cityModel.traffic_lights:
+                    x, z = a.cell.coordinate
+                    # The light's cell also holds a Road; its direction tells how to face the mast
+                    road = next((o for o in a.cell.agents if isinstance(o, Road)), None)
+                    lights.append({
+                        "id": str(a.unique_id),
+                        "x": x, "y": 1, "z": z,
+                        "state": "green" if a.state else "red",
+                        "direction": road.direction if road else "Up",
+                    })
+                
+                return jsonify({"positions": lights})
+            except Exception as e:
+                print(e)
+                return jsonify({"message": "Error with traffic light positions"}), 500
+        
 
 
 # This route will be used to update the model
@@ -210,6 +236,8 @@ def updateModel():
         except Exception as e:
             print(e)
             return jsonify({"message": "Error during step."}), 500
+        
+
 
 
 if __name__ == "__main__":

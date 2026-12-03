@@ -21,6 +21,9 @@ export const obstacles: Object3DProgram[] = [];
 export const destinations: Object3DProgram[] = [];
 export const roads: Object3DProgram[][] = [];
 
+export interface TrafficLightObj { obj: Object3DProgram; state: 'green' | 'red'; }
+export const trafficLights: TrafficLightObj[] = [];
+
 // Define the data object to send to the server
 const initData = {
     NAgents: 5,
@@ -242,6 +245,52 @@ export async function getRoads(
     }
 }
 
+
+const TL_POSE: Record<string, { dx: number; dz: number; rot: number }> = {
+    Up:    { dx: -0.6, dz:  0,   rot:  Math.PI },
+    Down:  { dx:  0.6, dz:  0,   rot:  0 },
+    Right: { dx:  0,   dz:  0.6, rot: -Math.PI / 2 },
+    Left:  { dx:  0,   dz: -0.6, rot:  Math.PI / 2 },
+};
+
+
+
+export async function getTrafficLights(
+    scene: Scene,
+    name: string,
+) {
+    try {
+        // Read-only request: the server decides red/green, we only draw it
+        let response = await fetch(agent_server_uri + "getTrafficLights");
+
+        // If the endpoint is missing there are simply no lights; nothing else breaks
+        if (response.ok) {
+            let result = await response.json();
+
+            for (const tl of result.positions) {
+                const state: 'green' | 'red' = tl.state === 'green' ? 'green' : 'red';
+                const existing = trafficLights.find(e => e.obj.id == tl.id);
+
+                if (existing) {
+                    // Only the color changes
+                    existing.state = state;
+                } else {
+                    const pose = TL_POSE[tl.direction] ?? TL_POSE.Up;
+                    const newLight = scene.duplicateObject(name + tl.id, name, randomColor());
+                    newLight.id = tl.id;
+                    newLight.setPosition(tl.x + pose.dx, tl.y, tl.z + pose.dz);
+                    newLight.transforms.rr.y = pose.rot;
+                    trafficLights.push({ obj: newLight, state: state });
+                }
+            }
+        }
+
+    } catch (error) {
+        // Log any errors that occur during the request
+        console.log(error);
+    }
+}
+
 /*
  * Updates the agent positions by sending a request to the agent server.
  */
@@ -257,6 +306,7 @@ export async function update(
         if (response.ok) {
             // Retrieve the updated agent positions
             await getAgents(scene, name);
+            await getTrafficLights(scene, 'tl_green');
             // Log a message indicating that the agents have been updated
             //console.log("Updated agents");
         }
