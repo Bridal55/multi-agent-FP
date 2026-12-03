@@ -1,4 +1,5 @@
 import numpy as np   
+from functools import lru_cache
 import heapq
 import math
 
@@ -81,7 +82,7 @@ def reconstruct_path(fila, columna, camino, caminos, inicio_fila, inicio_col, ca
     
 
 # :(
-def a_star(matrix_dest, inicio, destination):
+def a_star(matrix_dest, inicio, destination, *, rng=None):
 
     caminos = []
 
@@ -205,6 +206,28 @@ def a_star(matrix_dest, inicio, destination):
     if g_score[dest_fila][dest_col] != float("inf"):
 
         camino = []
+
+        if rng is not None:
+            # Weight each predecessor by its number of shortest prefixes.
+            @lru_cache(maxsize=None)
+            def count_paths(row, col):
+                if (row, col) == inicio:
+                    return 1
+                return sum(count_paths(p.fila, p.columna) for p in came_from[row][col])
+
+            row, col = destination
+            while (row, col) != inicio:
+                parents = came_from[row][col]
+                ticket = rng.randrange(count_paths(row, col))
+                for parent in parents:
+                    weight = count_paths(parent.fila, parent.columna)
+                    if ticket < weight:
+                        camino.append(parent.direccion)
+                        row, col = parent.fila, parent.columna
+                        break
+                    ticket -= weight
+            camino.reverse()
+            return [camino]
 
         reconstruct_path(
             dest_fila, dest_col,

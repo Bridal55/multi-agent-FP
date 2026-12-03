@@ -55,7 +55,7 @@ class CityModel(Model):
         self.destinations_coords = []
 
         # Load the map file. The map file is a text file where each character represents an agent.
-        with open("city_files/2025_base.txt") as baseFile:
+        with open("city_files/2026_base.txt") as baseFile:
             lines = baseFile.readlines()
             self.width = len(lines[0].strip())
             self.height = len(lines)
@@ -133,20 +133,24 @@ class CityModel(Model):
         self.cars_arrived = 0
         
     def spawn_cars(self):
-        for _ in range(4):
-            x, y = self.random.choice(self.spawn_positions)
+        for x, y in self.spawn_positions:
+            cell = self.grid[(x, y)]
+            if any(isinstance(agent, Car) for agent in cell.agents):
+                continue
+            if not any(isinstance(agent, Road) for agent in cell.agents):
+                continue
+
             destino = self.random.choice(self.destinations_coords)
-            Car(self, self.grid[(x, y)], destino)
-            self.cars_spawned += 1
+            Car(self, cell, destino)
         
       
         
     def step(self):
         self.agents.shuffle_do("step") 
         
-        if self.steps > 0 and self.steps % 5 == 0:   # lit las instrucones 
+        # if self.steps > 0 and self.steps % 5 == 0:   # lit las instrucones 
         # if random.random() < 0.1: # cada step hace spawn cars y mi compu no aguanto 50/50, ns pq no aparecen es el getAgents de ahuevo 
-            self.spawn_cars()        
+        self.spawn_cars()        
     
             
 
