@@ -129,12 +129,15 @@ class CityModel(Model):
         ]
         
         self.running = True
+        self.cars_spawned = 0
+        self.cars_arrived = 0
         
     def spawn_cars(self):
         for _ in range(4):
             x, y = self.random.choice(self.spawn_positions)
             destino = self.random.choice(self.destinations_coords)
             Car(self, self.grid[(x, y)], destino)
+            self.cars_spawned += 1
         
       
         

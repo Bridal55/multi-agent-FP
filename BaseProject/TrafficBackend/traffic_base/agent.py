@@ -61,6 +61,7 @@ class Car(CellAgent):
                 for agent in next_cell.agents) and next_cell.coordinate == self.destination and self.path_index == len(self.path) - 1:
                 self.cell = next_cell
                 self.steps_taken += 1
+                self.model.cars_arrived += 1
                 self.remove()
                 return 
             
