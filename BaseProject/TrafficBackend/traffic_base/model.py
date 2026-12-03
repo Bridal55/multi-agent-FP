@@ -141,7 +141,7 @@ class CityModel(Model):
     def step(self):
         self.agents.shuffle_do("step") 
         
-        if self.steps > 0 and self.steps % 10 == 0:   # lit las instrucones 
+        if self.steps > 0 and self.steps % 5 == 0:   # lit las instrucones 
         # if random.random() < 0.1: # cada step hace spawn cars y mi compu no aguanto 50/50, ns pq no aparecen es el getAgents de ahuevo 
             self.spawn_cars()        
     

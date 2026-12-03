@@ -29,7 +29,8 @@ import { cubeFaceColors } from '../libs/shapes.ts';
 import { agents, obstacles, destinations, initAgentsModel,
          update, getAgents, getObstacles,
          getDestinations,
-         roads, getRoads } from '../libs/api_connection.js';  // getRoad getTrafficlights 
+         roads, getRoads,
+         trafficLights, getTrafficLights } from '../libs/api_connection.js';  // getRoad getTrafficlights 
 
 import vsColorGLSL from '../assets/shaders/vs_phong_texture.glsl?raw'; 
 import fsColorGLSL from '../assets/shaders/fs_phong_texture.glsl?raw';
@@ -45,6 +46,19 @@ import destinationMTL from './../assets/obj/house.mtl?raw';
 import buildingString from './../assets/obj/b1.obj?raw';
 import buildingMTL from './../assets/obj/b1.mtl?raw';
 
+//b2 
+import building2String from './../assets/obj/b2.obj?raw';
+import building2MTL from './../assets/obj/b2.mtl?raw';
+
+//b3 
+import building3String from './../assets/obj/b3.obj?raw';
+import building3MTL from './../assets/obj/b3.mtl?raw';
+
+//b4
+import building4String from './../assets/obj/b4.obj?raw';
+import building4MTL from './../assets/obj/b4.mtl?raw';
+
+
 //car 
 import carString from './../assets/obj/car.obj?raw';
 import carMTL from './../assets/obj/car.mtl?raw';
@@ -52,6 +66,16 @@ import carMTL from './../assets/obj/car.mtl?raw';
 //road 
 import roadString from './../assets/obj/road.obj?raw';
 import roadMTL from './../assets/obj/road.mtl?raw';
+
+//traffic light 
+import trafficLightStringGreen from './../assets/obj/tl_green.obj?raw';
+import trafficLightStringRed from './../assets/obj/tl_red.obj?raw';
+import trafficLightMTL from './../assets/obj/tl.mtl?raw';
+import trafficLightTexUrl from './../assets/obj/citybits_texture.png';
+
+// type tl_state = 'green' | 'red'
+
+
 
 function fitToCell(arrays: ObjArrays, size = 1.0, margin = 0.9): number {
     const p = arrays.a_position.data;
@@ -78,6 +102,13 @@ function fitToCell(arrays: ObjArrays, size = 1.0, margin = 0.9): number {
     return (max[1] - min[1]) * s;
 }
 
+function scaleMesh(arrays: ObjArrays, s: number): void { // light traffic para q funcjone 
+    const p = arrays.a_position.data;
+    for (let i = 0; i < p.length; i++) {
+        p[i] *= s;
+    }
+}
+
 
 
 // Define the shader code, using GLSL 3.00
@@ -96,11 +127,20 @@ class APIConnectionScene extends Scene {
         },
         updateDelay: 1000,
     };
+
+    private readonly buildingModels = [
+        { name: 'building', obj: buildingString, mtl: buildingMTL },
+        { name: 'building2', obj: building2String, mtl: building2MTL },
+        { name: 'building3', obj: building3String, mtl: building3MTL },
+        { name: 'building4', obj: building4String, mtl: building4MTL },
+    ];
+    private readonly buildingByCell = new Map<string, string>();
     objStrings = {
-        'building':buildingString,
          'car': carString,
          'road': roadString,
         'destination': destinationString,
+        'tl_green': trafficLightStringGreen,
+        'tl_red': trafficLightStringRed,
     };
 
     // Duration of the animation in milliseconds
@@ -134,19 +174,32 @@ class APIConnectionScene extends Scene {
             [0.9, 0.9, 0.85, 1.0],
             [1.0, 1.0, 1.0, 1.0],
         ));
-        let buildingLoader = new ObjLoader();
+        // let buildingLoader = new ObjLoader();
         let carLoader = new ObjLoader();
         let roadLoader = new ObjLoader();
         let destinationLoader = new ObjLoader();
+        let trafficLightLoaderGreen = new ObjLoader();
+        let trafficLightLoaderRed = new ObjLoader();
 
-        buildingLoader.loadMtl(buildingMTL);
+        // buildingLoader.loadMtl(buildingMTL);
         carLoader.loadMtl(carMTL);
         roadLoader.loadMtl(roadMTL);
         destinationLoader.loadMtl(destinationMTL);
+        trafficLightLoaderGreen.loadMtl(trafficLightMTL);
+        trafficLightLoaderRed.loadMtl(trafficLightMTL);
+
+        for (const model of this.buildingModels) { // buidligns shit 
+            const loader = new ObjLoader();
+            loader.loadMtl(model.mtl);
+            const arrays = loader.loadObj(model.obj);
+            fitToCell(arrays, 1.3, 0.8);
+            this.addObject(model.name, 'color', arrays, randomColor());
+        }
+
         
-        let buildingArrays = buildingLoader.loadObj(this.objStrings['building']);
-        fitToCell(buildingArrays, 1.3, 0.8);
-        this.addObject('building','color',buildingArrays,randomColor())
+        // let buildingArrays = buildingLoader.loadObj(this.objStrings['building']);
+        // fitToCell(buildingArrays, 1.3, 0.8);
+        // this.addObject('building','color',buildingArrays,randomColor())
 
         let carArrays = carLoader.loadObj(this.objStrings['car']);
         fitToCell(carArrays, 1, 0.9);
@@ -160,12 +213,31 @@ class APIConnectionScene extends Scene {
         fitToCell(destinationArrays, 0.5, 0.9);
         this.addObject('destination','color',destinationArrays,randomColor())
 
-        
+        // One mesh per light state; they share the same geometry and texture
+        let trafficLightArraysGreen = trafficLightLoaderGreen.loadObj(this.objStrings['tl_green']);
+        scaleMesh(trafficLightArraysGreen, 1.0);
+        this.addObject('tl_green','color',trafficLightArraysGreen,randomColor())
+
+        let trafficLightArraysRed = trafficLightLoaderRed.loadObj(this.objStrings['tl_red']);
+        scaleMesh(trafficLightArraysRed, 1.0);
+        this.addObject('tl_red','color',trafficLightArraysRed,randomColor())
+
         const white = twgl.createTexture(gl, { src: [255, 255, 255, 255], min: gl.NEAREST, mag: gl.NEAREST });
-        this.textures['building'] = white;
+        // this.textures['building'] = white;
         this.textures['car'] = white;
         this.textures['road'] = white;
         this.textures['destination'] = white;
+
+        // Palette texture of the traffic light (flipY because OBJ UVs start at the bottom)
+        const trafficLightTexture = twgl.createTexture(gl, {
+            src: trafficLightTexUrl,
+            flipY: 1,
+            min: gl.LINEAR,
+            mag: gl.LINEAR,
+            wrap: gl.CLAMP_TO_EDGE,
+        });
+        this.textures['tl_green'] = trafficLightTexture;
+        this.textures['tl_red'] = trafficLightTexture;
 
         this.object = this.addObject('cube', 'color', cubeFaceColors(0.5), randomColor());
     }
@@ -206,7 +278,7 @@ class APIConnectionScene extends Scene {
         // The matrix to be used for normal transformations
         const normalMat = M4.transpose(M4.inverse(transforms));
 
-        const textured = name =='building';
+        const textured = name.startsWith('tl_');
         let uniforms = {
             u_world: transforms,
             u_worldViewProjection: wvpMat,
@@ -258,11 +330,11 @@ class APIConnectionScene extends Scene {
         this.renderAgents(viewProjectionMatrix, deltaTime);
         this.renderDestinations(viewProjectionMatrix, deltaTime);
         this.renderRoads(viewProjectionMatrix, deltaTime);
-
+        this.renderTrafficLights(viewProjectionMatrix, deltaTime);
         // Update the scene after the elapsed duration
         if (this.elapsed >= this.settings.updateDelay) {
             this.elapsed = 0;
-            await update(this, 'building');
+            await update(this, 'car');
         } else {
             this.elapsed += deltaTime;
         }
@@ -270,12 +342,30 @@ class APIConnectionScene extends Scene {
         return 0;
     }
 
+    // renderObstacles(
+    //     viewProjectionMatrix: Mat4,
+    //     deltaTime: number
+    // ): void {
+    //     for (const object of obstacles) {
+    //             this.prepareObject(object, viewProjectionMatrix, 'building');
+    //     }
+
+    // }
+
     renderObstacles(
         viewProjectionMatrix: Mat4,
         deltaTime: number
     ): void {
         for (const object of obstacles) {
-                this.prepareObject(object, viewProjectionMatrix, 'building');
+            const [x, , z] = object.posArray;
+            const cell = x + ',' + z;
+            let modelName = this.buildingByCell.get(cell);
+            if (modelName === undefined) {
+                const index = Math.floor(Math.random() * this.buildingModels.length);
+                modelName = this.buildingModels[index]!.name;
+                this.buildingByCell.set(cell, modelName);
+            }
+            this.prepareObject(object, viewProjectionMatrix, modelName);
         }
 
     }
@@ -305,6 +395,15 @@ class APIConnectionScene extends Scene {
     ): void {
         for (const object of roads) {
                 this.prepareObject(object[0], viewProjectionMatrix, 'road', object[1]);
+        }
+    }
+
+    renderTrafficLights(
+        viewProjectionMatrix: Mat4,
+        deltaTime: number
+    ): void {
+        for (const object of trafficLights) {
+                this.prepareObject(object.obj, viewProjectionMatrix, 'tl_' + object.state);
         }
     }
 
@@ -342,6 +441,7 @@ async function main(): Promise<number> {
     await getObstacles(scene, 'building');
     await getDestinations(scene, 'destination');
     await getRoads(scene, 'road');
+    await getTrafficLights(scene, 'tl_green');
 
     scene.setupUI();
     scene.draw(0);
@@ -350,5 +450,3 @@ async function main(): Promise<number> {
 }
 
 main()
-
-
