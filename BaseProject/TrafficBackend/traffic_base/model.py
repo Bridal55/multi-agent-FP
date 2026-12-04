@@ -142,6 +142,7 @@ class CityModel(Model):
 
             destino = self.random.choice(self.destinations_coords)
             Car(self, cell, destino)
+            self.cars_spawned += 1
         
       
         
