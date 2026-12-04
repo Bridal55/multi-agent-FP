@@ -4,7 +4,10 @@ from mesa import Model
 from mesa.discrete_space import OrthogonalMooreGrid
 from .agent import *
 import json
+import requests
 
+# Función que define la dirección de la calle en la que se encuentra un semáforo
+# Usada para que los agentes sepan hacia dónde moverse después de toparse con un semáforo
 def direccion_semaforo(lines, r, c):
     """
     Regresa la dirección ('>', '<', '^', 'v') de la calle sobre la que
@@ -32,6 +35,7 @@ def direccion_semaforo(lines, r, c):
 
     return None
 
+# Clase que construye la ciudad y la simulación
 class CityModel(Model):
     """
     Creates a model based on a city map.
@@ -149,9 +153,31 @@ class CityModel(Model):
     def step(self):
         self.agents.shuffle_do("step") 
         
-        # if self.steps > 0 and self.steps % 5 == 0:   # lit las instrucones 
-        # if random.random() < 0.1: # cada step hace spawn cars y mi compu no aguanto 50/50, ns pq no aparecen es el getAgents de ahuevo 
-        self.spawn_cars()        
-    
-            
+        if self.steps > 0 and self.steps % 10 == 0:
+            self.spawn_cars()
+        print(self.steps)
 
+        #Bloque usado para la simulación del concurso
+"""         if self.steps > 0 and self.steps % 10 == 0:
+            url = "http://10.49.12.56:5000/api/"
+            endpoint = "attempt"
+
+            data = {
+                "year" : 2026,
+                "classroom" : 321,
+                "name" : "Equipo Goated",
+                "current_cars": len(self.agents_by_type.get(Car, [])),
+                "total_arrived": self.cars_arrived,
+                "total_spawned": self.cars_spawned 
+            }
+
+            headers = {
+                "Content-Type": "application/json"
+            }
+
+            response = requests.post(url+endpoint, data=json.dumps(data), headers=headers)
+
+            print("Request " + "successful" if response.status_code == 200 else "failed", "Status code:", response.status_code)
+            print("Response:", response.json())        
+             """
+            

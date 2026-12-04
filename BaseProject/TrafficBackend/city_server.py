@@ -8,6 +8,8 @@ from flask import Flask, request, jsonify
 from flask_cors import CORS, cross_origin
 from traffic_base.agent import *
 from traffic_base.model import CityModel
+import json
+import requests
 
 # Size of the board:
 number_agents = 10

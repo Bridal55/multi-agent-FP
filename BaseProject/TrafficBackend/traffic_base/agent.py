@@ -1,11 +1,12 @@
+# Archivo de la definición de los agentes que participan en nuestra simulación
+
 from mesa.discrete_space import CellAgent, FixedAgent
 from .a_star import a_star
 
-
+# Clase que define al agente de coche - usa A* para su movimiento
 class Car(CellAgent):
-    """
-    Agent that moves randomly.
-    """
+
+    # Inicializa al agente con su ubicación de inicio, su destino y variables importantes
     def __init__(self, model, cell, destination):
         """
         Creates a new random agent.
@@ -17,7 +18,7 @@ class Car(CellAgent):
         self.cell = cell
         self.steps_taken = 0
         
-        self.destination = destination # this line check 
+        self.destination = destination
         self.path = None
         self.path_index = 0
     
@@ -66,7 +67,7 @@ class Car(CellAgent):
                 self.remove()
                 return 
             
-        # deadlock, pasaba pq dos mismos coches querian la misma cell y se quedaban en tregua 
+        # Error de deadlock encontrado porque dos coches querían avanzar a la misma cell y se quedaban estancados
         offsets = {"U": (0, 1), "D": (0, -1), "L": (-1, 0), "R": (1, 0)}
         dx, dy = offsets[self.path[self.path_index]]
         target = self.model.grid[(x + dx, y + dy)]
@@ -146,7 +147,7 @@ class Car(CellAgent):
             self.steps_taken += 1
             self.path_index += 1
      
-
+# Clase de agente de semáforo, FixedAgent porque se queda en su mismo lugar
 class Traffic_Light(FixedAgent):
     """
     Traffic light. Where the traffic lights are in the grid.
@@ -172,6 +173,7 @@ class Traffic_Light(FixedAgent):
         if self.model.steps % self.timeToChange == 0:
             self.state = not self.state
 
+# Clase de FixedAgent del destino al que quieren llegar los agentes
 class Destination(FixedAgent):
     """
     Destination agent. Where each car should go.
@@ -189,7 +191,7 @@ class Destination(FixedAgent):
         
         
         
-
+# Clase de FixedAgent de los obstaculos (los edificios)
 class Obstacle(FixedAgent):
     """
     Obstacle agent. Just to add obstacles to the grid.
@@ -205,6 +207,7 @@ class Obstacle(FixedAgent):
         super().__init__(model)
         self.cell = cell
 
+# Clase de FixedAgent de las calles
 class Road(FixedAgent):
     """
     Road agent. Determines where the cars can move, and in which direction.

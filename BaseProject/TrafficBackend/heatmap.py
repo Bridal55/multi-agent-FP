@@ -1,3 +1,5 @@
+# Archivo que genera el heatmap y las matrices de Transition y States
+# Algunas partes fueron hechas con ayuda de IA
 # Uso (desde BaseProject/TrafficBackend):
 # python heatmap.py Sim  --Steps 300
 # python heatmap.py Plot --Every 5 --FPS 10
@@ -17,7 +19,7 @@ from matplotlib import pyplot
 from matplotlib.colors import ListedColormap, LogNorm
 
 # CityModel abre "city_files/..." con ruta relativa, así que trabajamos
-# siempre desde la carpeta de este archivo.
+# siempre desde la carpeta de este archivo. (Idea desarrollada con ayuda de IA)
 BASE = os.path.dirname(os.path.abspath(__file__))
 
 from traffic_base.agent import Car, Destination, Obstacle, Traffic_Light
@@ -38,7 +40,8 @@ def new_model(seed):
         os.chdir(cwd)
 
 
-# simulación
+# simulación - se corre para guardar los resultados en el csv con el que se graficarán los datos
+# basado en los trabajos de clase del módulo de Agents
 
 def Sim(Options):
     model = new_model(Options.Seed)
@@ -88,7 +91,7 @@ def heat_until(DF, step, shape):
     counts = numpy.bincount(nodes, minlength=shape[0] * shape[1])
     return counts.reshape(shape)
 
-
+# función draw hecha con ayuda de IA
 def draw(heat, layout, vmax, title):
     """Dibuja un frame: ciudad de fondo + heatmap encima. Regresa la figura."""
     fig, ax = pyplot.subplots(figsize=(7, 7))
@@ -223,7 +226,7 @@ def Matrices(Options):
     pass
 
 
-# CLI
+# CLI - con ayuda de IA para definir algunos comandos
 
 def main():
     parser = argparse.ArgumentParser("heatmap", description="Heatmap de tráfico")

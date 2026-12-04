@@ -1,3 +1,5 @@
+# Algoritmo de A* usado para encontrar y definir la trayectoria de los agentes
+
 import numpy as np   
 from functools import lru_cache
 import heapq
@@ -81,7 +83,6 @@ def reconstruct_path(fila, columna, camino, caminos, inicio_fila, inicio_col, ca
         camino.pop()
     
 
-# :(
 def a_star(matrix_dest, inicio, destination, *, rng=None):
 
     caminos = []
