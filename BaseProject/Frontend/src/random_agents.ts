@@ -30,7 +30,7 @@ import { agents, obstacles, destinations, initAgentsModel,
          update, getAgents, getObstacles,
          getDestinations,
          roads, getRoads,
-         trafficLights, getTrafficLights, stats } from '../libs/api_connection.js';  // getRoad getTrafficlights 
+         trafficLights, getTrafficLights, stats } from '../libs/api_connection.js';
 
 import vsColorGLSL from '../assets/shaders/vs_phong_texture.glsl?raw'; 
 import fsColorGLSL from '../assets/shaders/fs_phong_texture.glsl?raw';
@@ -82,7 +82,7 @@ import skyboxString from './../assets/obj/skybox.obj?raw';
 import skyboxTexUrl from './../assets/obj/Cubemap_Sky_08-512x512.png';
 
 
-
+// funcion to fit a mesh into the single cell grid 
 function fitToCell(arrays: ObjArrays, size = 1.0, margin = 0.9): number {
     const p = arrays.a_position.data;
     const min = [Infinity, Infinity, Infinity];
@@ -108,6 +108,7 @@ function fitToCell(arrays: ObjArrays, size = 1.0, margin = 0.9): number {
     return (max[1] - min[1]) * s;
 }
 
+// funcion to scale just the light traffic 
 function scaleMesh(arrays: ObjArrays, s: number): void { // light traffic position 
     const p = arrays.a_position.data;
     for (let i = 0; i < p.length; i++) {
@@ -118,8 +119,6 @@ function scaleMesh(arrays: ObjArrays, s: number): void { // light traffic positi
 
 
 // Define the shader code, using GLSL 3.00
-
-
 
 class APIConnectionScene extends Scene {
 
@@ -208,7 +207,7 @@ class APIConnectionScene extends Scene {
         trafficLightLoaderGreen.loadMtl(trafficLightMTL);
         trafficLightLoaderRed.loadMtl(trafficLightMTL);
 
-        for (const model of this.buildingModels) { // buidlings random choice loader 
+        for (const model of this.buildingModels) { // buidlings choice loader 
             const loader = new ObjLoader();
             loader.loadMtl(model.mtl);
             const arrays = loader.loadObj(model.obj);
@@ -216,10 +215,6 @@ class APIConnectionScene extends Scene {
             this.addObject(model.name, 'color', arrays, randomColor());
         }
 
-        
-        // let buildingArrays = buildingLoader.loadObj(this.objStrings['building']);
-        // fitToCell(buildingArrays, 1.3, 0.8);
-        // this.addObject('building','color',buildingArrays,randomColor())
 
         let carArrays = carLoader.loadObj(this.objStrings['car']);
         fitToCell(carArrays, 1, 0.9);
@@ -247,12 +242,10 @@ class APIConnectionScene extends Scene {
         this.addObject('skybox', 'sky', skyboxArray, randomColor());
 
         const white = twgl.createTexture(gl, { src: [255, 255, 255, 255], min: gl.NEAREST, mag: gl.NEAREST });
-        // this.textures['building'] = white;
         this.textures['car'] = white;
         this.textures['road'] = white;
         this.textures['destination'] = white;
 
-        // Palette texture of the traffic light (flipY because OBJ UVs start at the bottom)
         const trafficLightTexture = twgl.createTexture(gl, {
             src: trafficLightTexUrl,
             flipY: 1,
@@ -377,16 +370,6 @@ class APIConnectionScene extends Scene {
         return 0;
     }
 
-    // renderObstacles(
-    //     viewProjectionMatrix: Mat4,
-    //     deltaTime: number
-    // ): void {
-    //     for (const object of obstacles) {
-    //             this.prepareObject(object, viewProjectionMatrix, 'building');
-    //     }
-
-    // }
-
     renderObstacles(
         viewProjectionMatrix: Mat4,
         deltaTime: number
@@ -405,12 +388,11 @@ class APIConnectionScene extends Scene {
 
     }
 
-
+    // funcion to update the car positions from the API, smooth ride 
     private async updateCarPositions(): Promise<void> {
     try {
         await update(this, 'car');
 
-        // Remove animation data for deleted cars.
         const activeCars = new Set(agents);
 
         for (const car of this.carMotion.keys()) {
@@ -419,7 +401,6 @@ class APIConnectionScene extends Scene {
             }
         }
 
-        // Update the movement of each car.
         for (const car of agents) {
             const [x, , z] = car.posArray;
 
@@ -471,7 +452,6 @@ class APIConnectionScene extends Scene {
         const dx = motion.to[0] - motion.from[0];
         const dz = motion.to[1] - motion.from[1];
 
-        // Smooth rotation
         if (dx !== 0 || dz !== 0) {
             const targetYaw = Math.atan2(dx, dz) + this.carYawOffset;
 
@@ -485,7 +465,6 @@ class APIConnectionScene extends Scene {
             car.transforms.rr.y += difference * Math.min(1, deltaTime / 150);
         }
 
-        // Smooth movement
         const x = motion.from[0] + dx * t;
         const z = motion.from[1] + dz * t;
 

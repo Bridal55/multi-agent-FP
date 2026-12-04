@@ -207,9 +207,8 @@ def a_star(matrix_dest, inicio, destination, *, rng=None):
     if g_score[dest_fila][dest_col] != float("inf"):
 
         camino = []
-
+        # the simulation created a deadlock, this fixes that
         if rng is not None:
-            # Weight each predecessor by its number of shortest prefixes.
             @lru_cache(maxsize=None)
             def count_paths(row, col):
                 if (row, col) == inicio:
