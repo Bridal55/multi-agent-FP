@@ -17,6 +17,3 @@ venv/
 .DS_Store
 Thumbs.db
 
-*.png
-*.gif
-*.csv
